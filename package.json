@@ -5,11 +5,11 @@
     "postinstall": "patch-package"
   },
   "dependencies": {
-    "@babel/core": "^7.29.13",
+    "@babel/core": "^7.29.16",
     "@babel/plugin-transform-runtime": "^7.29.7",
     "@babel/preset-env": "^7.29.14",
     "@babel/preset-react": "^7.29.7",
-    "@babel/runtime": "^7.29.15",
+    "@babel/runtime": "^7.29.16",
     "@coreui/chartjs": "^3.1.2",
     "@coreui/coreui-pro": "4.4.4",
     "@coreui/icons": "^3.1.0",
