@@ -13,10 +13,10 @@ class ReportExports::PrintedEvaluationTest < ActiveSupport::TestCase
     })
     visited_urls = []
     closed = false
-    browser = Object.new
+    browser = Struct.new(:timeout).new(1)
+    network = Ferrum::Network.new(browser)
     browser.define_singleton_method(:go_to) { |url| visited_urls << url }
-    browser.define_singleton_method(:network) { self }
-    browser.define_singleton_method(:wait_for_idle) { true }
+    browser.define_singleton_method(:network) { network }
     browser.define_singleton_method(:pdf) { |path:| File.binwrite(path, "%PDF-1.4\nreport") }
     browser.define_singleton_method(:quit) { closed = true }
 

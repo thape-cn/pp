@@ -11,10 +11,14 @@ class Staff::PrintingControllerTest < ActionDispatch::IntegrationTest
 
     events = @browser_events = []
     pdf_data = @pdf_data = "%PDF-1.4\nreport\xFF".b
-    @browser = Object.new
+    @browser = Struct.new(:timeout).new(1)
+    network = Ferrum::Network.new(@browser)
+    network.define_singleton_method(:pending_connections) do
+      events << :wait_idle
+      0
+    end
     @browser.define_singleton_method(:go_to) { |url| events << [:go_to, url] }
-    @browser.define_singleton_method(:network) { self }
-    @browser.define_singleton_method(:wait_for_idle) { events << :wait_for_idle }
+    @browser.define_singleton_method(:network) { network }
     @browser.define_singleton_method(:pdf) do |encoding:|
       events << [:pdf, encoding]
       pdf_data
@@ -39,7 +43,7 @@ class Staff::PrintingControllerTest < ActionDispatch::IntegrationTest
     assert_equal @pdf_data, response.body
     assert_equal [
       [:go_to, staff_printing_url(@evaluation, locale: "en")],
-      :wait_for_idle, [:pdf, :binary], :quit
+      :wait_idle, [:pdf, :binary], :quit
     ], @browser_events
   end
 

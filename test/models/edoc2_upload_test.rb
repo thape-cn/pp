@@ -1,10 +1,59 @@
 require "test_helper"
+require_relative "../support/report_export_helpers"
 
 class Edoc2UploadTest < ActiveSupport::TestCase
+  include ReportExportHelpers
+
   setup do
     @euc = evaluation_user_capabilities(:euc_one)
     @euc.edoc_guid = "evaluation-guid"
     @euc.edoc_file_id = "123"
+  end
+
+  test "generating a PDF stores its GUID and closes the browser" do
+    @euc.edoc_guid = nil
+    visited_urls = []
+    pdf_paths = []
+    closed = false
+    browser = Struct.new(:timeout).new(1)
+    network = Ferrum::Network.new(browser)
+    browser.define_singleton_method(:network) { network }
+    browser.define_singleton_method(:go_to) { |url| visited_urls << url }
+    browser.define_singleton_method(:pdf) { |path:| pdf_paths << path }
+    browser.define_singleton_method(:quit) { closed = true }
+    printing_url = ->(id:) { "http://example.com/staff/printing/#{id}" }
+
+    with_replaced_method(Rails.application.routes.url_helpers, :staff_printing_url, printing_url) do
+      with_replaced_method(Ferrum::Browser, :new, -> { browser }) do
+        @euc.generate_pdf_file
+      end
+    end
+
+    assert_equal [printing_url.call(id: @euc.id)], visited_urls
+    assert_predicate @euc.reload.edoc_guid, :present?
+    assert_equal [Rails.root.join("edoc_guid_pdf/#{@euc.edoc_guid}.pdf")], pdf_paths
+    assert closed
+  end
+
+  test "failed rendering closes the browser without storing an archive GUID" do
+    @euc.update!(edoc_guid: nil)
+    closed = false
+    browser = Struct.new(:timeout).new(1)
+    network = Ferrum::Network.new(browser)
+    browser.define_singleton_method(:network) { network }
+    browser.define_singleton_method(:go_to) { |url| }
+    browser.define_singleton_method(:pdf) { |path:| raise IOError, "rendering failed" }
+    browser.define_singleton_method(:quit) { closed = true }
+    printing_url = ->(id:) { "http://example.com/staff/printing/#{id}" }
+
+    with_replaced_method(Rails.application.routes.url_helpers, :staff_printing_url, printing_url) do
+      with_replaced_method(Ferrum::Browser, :new, -> { browser }) do
+        assert_raises(IOError) { @euc.generate_pdf_file }
+      end
+    end
+
+    assert closed
+    assert_nil @euc.reload.edoc_guid
   end
 
   %w[0 1].each do |state|

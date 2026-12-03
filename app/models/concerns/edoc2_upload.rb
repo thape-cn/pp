@@ -7,12 +7,13 @@ module Edoc2Upload
 
       browser = Ferrum::Browser.new
       browser.go_to Rails.application.routes.url_helpers.staff_printing_url(id: id)
-      browser.network.wait_for_idle
+      browser.network.wait_idle
       guid = SecureRandom.uuid
       pdf_path = Rails.root.join("edoc_guid_pdf/#{guid}.pdf")
       browser.pdf(path: pdf_path)
       update(edoc_guid: guid)
-      browser.reset
+    ensure
+      browser&.quit
     end
 
     def upload_pdf_to_edoc
