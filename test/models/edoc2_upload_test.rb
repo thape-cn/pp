@@ -56,6 +56,24 @@ class Edoc2UploadTest < ActiveSupport::TestCase
     assert_nil @euc.reload.edoc_guid
   end
 
+  test "uploading a PDF stores its file ID and skips a repeat upload" do
+    @euc.update!(edoc_guid: "evaluation-guid", edoc_file_id: nil)
+    uploads = []
+    upload = ->(path, name, guid) do
+      uploads << [path, name, guid]
+      [{"fileId" => "456"}]
+    end
+
+    with_replaced_method(Edoc2, :collect_archives_enclosure_file, upload) do
+      @euc.upload_pdf_to_edoc
+      assert_equal "456", @euc.reload.edoc_file_id
+      @euc.upload_pdf_to_edoc
+    end
+
+    filename = "#{@euc.user.clerk_code}#{@euc.user.chinese_name}#{@euc.company_evaluation_template.title}_#{@euc.id}.pdf"
+    assert_equal [[Rails.root.join("edoc_guid_pdf/evaluation-guid.pdf"), filename, "evaluation-guid"]], uploads
+  end
+
   %w[0 1].each do |state|
     test "metadata follows dossier entry state #{state}" do
       dossier = {"dossierId" => "dossier-guid", "archTypeId" => "archive-type-guid", "entrystate" => state, "agencyFileNumber" => "archive-number"}
