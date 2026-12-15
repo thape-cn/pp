@@ -14,5 +14,8 @@ zh-CN:
         title: "请上传发送邮件/企业微信的绩效等级提醒 Excel"
       sent_self_assessment_confirm:
         title: "请上传启动表单后，发送邮件/企业微信通知的 Excel"
+      sent_self_assessment_remind:
+        missing_input: "请上传 Excel 文件并选择邮件或企业微信。"
+        queued: "已加入队列的提醒任务：邮件 %{email} 个，企业微信 %{wecom} 个。仅向账号启用且表单处于初始状态的员工发送提醒。"
       custom_description_dialog:
         title: "自定义用户表单能力项描述"

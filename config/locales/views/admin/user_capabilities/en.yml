@@ -14,5 +14,8 @@ en:
         title: "Please upload performance level reminder Excel for sending email / WeChat"
       sent_self_assessment_confirm:
         title: "Please upload Excel after starting the form, email / WeChat will send based on Excel"
+      sent_self_assessment_remind:
+        missing_input: "Upload an Excel file and select email or WeCom."
+        queued: "Queued %{email} email jobs and %{wecom} WeCom jobs. Only active users with forms in the initial state receive reminders."
       custom_description_dialog:
         title: "Custom evaluation user capability description"

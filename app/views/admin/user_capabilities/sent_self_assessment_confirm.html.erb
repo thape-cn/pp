@@ -11,7 +11,7 @@
           <div class="row mb-3">
             <%= label_tag :file, t("form.upload_file"), class: 'col-3 col-form-label' %>
             <div class="col-9">
-              <%= file_field_tag :file, class: 'form-control' -%>
+              <%= file_field_tag :file, required: true, class: 'form-control' -%>
             </div>
           </div>
           <div class="row">
@@ -35,7 +35,7 @@
         </div>
       </div>
       <div class="modal-footer">
-        <%= submit_tag t('form.upload_file'), class: 'btn btn-primary', data: {'coreui-dismiss': :modal} %>
+        <%= submit_tag t('form.upload_file'), class: 'btn btn-primary' %>
         <button class="btn btn-secondary" type="button" data-coreui-dismiss="modal"><%= t("form.close") -%></button>
       </div>
     <% end %>
