@@ -132,21 +132,27 @@ module Admin
     end
 
     def sent_self_assessment_remind
-      xlsx = Roo::Excelx.new(params[:file])
-      xlsx.each(
-        clerk_code: "USERNAME"
-      ) do |h|
-        clerk_code = h[:clerk_code].to_s
-        next if clerk_code == "USERNAME"
-        next if clerk_code.blank?
+      fallback = admin_company_evaluation_user_capabilities_path(company_evaluation_id: @company_evaluation.id)
+      email = params[:send_email] == "true"
+      wecom = params[:send_wecom_message] == "true"
+      if params[:file].blank? || (!email && !wecom)
+        return redirect_back_or_to fallback, alert: t(".missing_input"), status: :see_other
+      end
 
-        if params[:send_email] == "true"
-          SentSelfAssessmentRemindEmailJob.perform_async(@company_evaluation.id, clerk_code)
+      email_count = wecom_count = 0
+      Roo::Excelx.new(params[:file]).each(clerk_code: "USERNAME") do |row|
+        clerk_code = row[:clerk_code].to_s
+        next if clerk_code == "USERNAME" || clerk_code.blank?
+
+        if email && SentSelfAssessmentRemindEmailJob.perform_async(@company_evaluation.id, clerk_code)
+          email_count += 1
         end
-        if params[:send_wecom_message] == "true"
-          SentSelfAssessmentRemindWecomJob.perform_async(@company_evaluation.id, clerk_code)
+        if wecom && SentSelfAssessmentRemindWecomJob.perform_async(@company_evaluation.id, clerk_code)
+          wecom_count += 1
         end
       end
+
+      redirect_back_or_to fallback, status: :see_other, notice: t(".queued", email: email_count, wecom: wecom_count)
     end
 
     def custom_description_dialog
