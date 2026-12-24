@@ -163,6 +163,39 @@ class Staff::MarkScoresTest < ApplicationSystemTestCase
     assert_equal 5, mid.reload.coaching
   end
 
+  test "supervisor performance references display ratios as percentages" do
+    hours = job_role_evaluation_performances(:jrep_supervisor_high_individual_hours)
+    hours.update!(obj_result_explain: "1.0392", obj_result_fixed: true)
+    tracked_labor = hours.dup
+    tracked_labor.update!(
+      import_guid: "1002022116009",
+      en_name: "p_individual_trackedlaborratio",
+      obj_name: "个人跟踪人力投入比例参考",
+      obj_result_explain: "0.001502217252589252"
+    )
+    job_role_evaluation_performances(:jrep_supervisor_high_managedproject_profit)
+      .update!(obj_result_explain: "0.4564")
+    job_role_evaluation_performances(:jrep_supervisor_high_individual_output)
+      .update!(obj_result_explain: "21.49万")
+    job_role_evaluation_performances(:jrep_supervisor_high_managedproject_output)
+      .update!(obj_result_explain: "152.35")
+    job_role_evaluation_performances(:jrep_supervisor_mid_individual_hours)
+      .update!(obj_result_explain: "behind target")
+
+    visit_mark_scores
+
+    high = evaluation_user_capabilities(:euc_supervisor_high)
+    within find("#supervisor-mark tbody tr", text: high.user.chinese_name) do
+      %w[103.92% 0.15% 45.64% 21.49万 152.35].each do |result|
+        assert_selector ".text-body-secondary", exact_text: result
+      end
+    end
+    mid = evaluation_user_capabilities(:euc_supervisor_mid)
+    within find("#supervisor-mark tbody tr", text: mid.user.chinese_name) do
+      assert_selector ".text-body-secondary", exact_text: "behind target"
+    end
+  end
+
   private
 
   def visit_mark_scores

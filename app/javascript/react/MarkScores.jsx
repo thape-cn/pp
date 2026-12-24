@@ -10,6 +10,25 @@ import {PopoversHeader} from "./table/PopoversHeader";
 import {OverallReview} from "./table/OverallReview";
 import {MarkScoreConfirmDialog} from "./modal_dialog/MarkScoreConfirmDialog";
 
+const percentageResultColumns = [
+  "p_individual_hours",
+  "p_individual_trackedlaborratio",
+  "p_managedproject_profit",
+];
+const percentageFormatter = new Intl.NumberFormat("en", {
+  style: "percent",
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+  useGrouping: false,
+});
+
+function formatPercentageResult(result) {
+  if (!result?.trim()) return result;
+
+  const ratio = Number(result);
+  return Number.isFinite(ratio) ? percentageFormatter.format(ratio) : result;
+}
+
 const features = tableFeatures({
   columnVisibilityFeature,
   rowSortingFeature,
@@ -101,6 +120,9 @@ function MarkScores({group_level, mark_score_group = null, table_header = null})
       const original_mark_scores_table_header = markScoresTableHeader(group_level, table_header);
       const extended_mark_scores_table_header = original_mark_scores_table_header.map(column => ({
         accessorKey: column.accessor,
+        meta: percentageResultColumns.includes(column.accessor)
+          ? { formatResultExplanation: formatPercentageResult }
+          : undefined,
         // The raw-score display column shares the numeric value used by the rating column.
         accessorFn: column.accessor === "raw_total_evaluation_score_raw"
           ? row => row.raw_total_evaluation_score

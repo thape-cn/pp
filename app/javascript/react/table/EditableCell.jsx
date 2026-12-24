@@ -13,7 +13,7 @@ const HIDDEN_RANK_EN_NAMES = [
 export const EditableCell = ({
   getValue,
   row: { index, original: row_data},
-  column: { id },
+  column: { id, columnDef },
   table
 }) => {
   const initialValue = getValue();
@@ -50,8 +50,9 @@ export const EditableCell = ({
   const rank_performance_metric = company_evaluation_templates[row_data.id_cet].rank_performance_metric;
   const jobRolePerformanceMetric = HIDDEN_RANK_EN_NAMES.includes(id) ? rank_performance_metric : performance_metric;
   const objResultExplain = row_data[`${id}_obj_result_explain`];
-  const objResultExplainNode = (textAlignClass = "") => objResultExplain ? (
-    <div className={`small text-body-secondary mt-1 ${textAlignClass}`.trim()}>{objResultExplain}</div>
+  const formattedResultExplain = columnDef.meta?.formatResultExplanation?.(objResultExplain) ?? objResultExplain;
+  const objResultExplainNode = (textAlignClass = "") => formattedResultExplain ? (
+    <div className={`small text-body-secondary mt-1 ${textAlignClass}`.trim()}>{formattedResultExplain}</div>
   ) : null;
 
   if (value == 'none') {
