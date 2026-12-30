@@ -243,12 +243,10 @@ module Staff
         need_review_evaluations = need_review_evaluations.where(company_evaluation_template: {mark_score_group: mark_score_group})
       end
       job_role_evaluation_performances = JobRoleEvaluationPerformance.need_review_job_role_evaluation_performance(need_review_evaluations)
-      table_headers_of_performance = job_role_evaluation_performances.collect do |jrep|
-        {
-          Header: jrep.obj_name,
-          accessor: jrep.en_name
-        }
-      end.uniq
+      table_headers_of_performance = prepare_table_headers_of_performance(job_role_evaluation_performances)
+      if group_level == "manager_a"
+        table_headers_of_performance = reorder_manager_a_performance_headers(table_headers_of_performance)
+      end
       need_capabilities, job_role_ids = table_need_capabilities(need_review_evaluations)
       need_capability_ids = need_capabilities.collect(&:id)
       evaluation_role_ids = JobRole.where(id: job_role_ids).collect(&:evaluation_role_id).uniq
@@ -271,6 +269,16 @@ module Staff
       end
       table_headers_of_capability = reorder_supervisor_capability_headers(table_headers_of_capability, group_level)
       build_table_headers_of_capability(table_headers_of_capability, table_headers_of_performance, group_level)
+    end
+
+    def reorder_manager_a_performance_headers(headers)
+      scoring_order = %w[p_workload_manager p_workquality_manager p_customer]
+      scoring_headers, other_headers = headers.partition { |header| scoring_order.include?(header[:accessor]) }
+      profit_index = other_headers.index { |header| header[:accessor] == "p_managedproject_profit" }
+      return headers unless profit_index
+
+      scoring_headers.sort_by! { |header| scoring_order.index(header[:accessor]) }
+      other_headers.insert(profit_index + 1, *scoring_headers)
     end
 
     def reorder_supervisor_capability_headers(headers_of_capability, group_level)

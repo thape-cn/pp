@@ -133,6 +133,37 @@ class Staff::MarkScoresTest < ApplicationSystemTestCase
     assert_equal "self_assessment_done", @evaluation.reload.form_status
   end
 
+  test "manager scoring columns follow the managed project profit reference" do
+    performance = job_role_evaluation_performances(:jrep_supervisor_high_managedproject_profit)
+    performance.destroy!
+    scores = {
+      "p_workload_manager" => "工作量评分",
+      "p_workquality_manager" => "项目过程管控质量评分",
+      "p_customer" => "客户满意度评分"
+    }
+    scores.to_a.reverse_each do |accessor, label|
+      performance.dup.update!(en_name: accessor, obj_name: label, import_guid: accessor)
+    end
+    performance.dup.save!
+
+    visit_mark_scores
+
+    within "#manager_a-mark" do
+      headers = all("thead th", minimum: scores.size + 1).map(&:text)
+      profit_index = headers.index(performance.obj_name)
+      assert profit_index, "Expected the managed project profit reference column"
+      assert_equal scores.values, headers[profit_index + 1, scores.size]
+
+      row = find("tbody tr", text: performance.user.chinese_name)
+      cells = row.all("td")
+      scores.keys.each_with_index do |accessor, index|
+        within cells[profit_index + 1 + index] do
+          assert_selector "select[id$='-#{accessor}']"
+        end
+      end
+    end
+  end
+
   test "supervisor groups keep dynamic columns and saved state independent" do
     high = evaluation_user_capabilities(:euc_supervisor_high)
     mid = evaluation_user_capabilities(:euc_supervisor_mid)
