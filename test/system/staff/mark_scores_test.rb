@@ -147,21 +147,29 @@ class Staff::MarkScoresTest < ApplicationSystemTestCase
     performance.dup.save!
 
     visit_mark_scores
+    assert_manager_scores_follow(performance, scores)
+  end
 
-    within "#manager_a-mark" do
-      headers = all("thead th", minimum: scores.size + 1).map(&:text)
-      profit_index = headers.index(performance.obj_name)
-      assert profit_index, "Expected the managed project profit reference column"
-      assert_equal scores.values, headers[profit_index + 1, scores.size]
-
-      row = find("tbody tr", text: performance.user.chinese_name)
-      cells = row.all("td")
-      scores.keys.each_with_index do |accessor, index|
-        within cells[profit_index + 1 + index] do
-          assert_selector "select[id$='-#{accessor}']"
-        end
-      end
+  test "manager scoring columns follow the last reference when project profit is absent" do
+    evaluation_user_capabilities(:euc_pp1).update!(form_status: "manager_scored")
+    hours = job_role_evaluation_performances(:jrep_supervisor_mid_individual_hours)
+    scores = {
+      "p_workload_manager" => "工作量评分",
+      "p_workefficiency_manager" => "工作效率评分",
+      "p_customer" => "客户满意度评分"
+    }
+    scores.each do |accessor, label|
+      hours.dup.update!(en_name: accessor, obj_name: label, import_guid: accessor)
     end
+    tracked_labor = hours.dup
+    tracked_labor.update!(
+      en_name: "p_individual_trackedlaborratio",
+      obj_name: "个人跟踪人力投入比例参考",
+      import_guid: "p_individual_trackedlaborratio"
+    )
+
+    visit_mark_scores
+    assert_manager_scores_follow(tracked_labor, scores)
   end
 
   test "supervisor groups keep dynamic columns and saved state independent" do
@@ -228,6 +236,23 @@ class Staff::MarkScoresTest < ApplicationSystemTestCase
   end
 
   private
+
+  def assert_manager_scores_follow(reference, scores)
+    within "#manager_a-mark" do
+      headers = all("thead th", minimum: scores.size + 1).map(&:text)
+      reference_index = headers.index(reference.obj_name)
+      assert reference_index, "Expected the #{reference.obj_name} column"
+      assert_equal scores.values, headers[reference_index + 1, scores.size]
+
+      row = find("tbody tr", text: reference.user.chinese_name)
+      cells = row.all("td")
+      scores.keys.each_with_index do |accessor, index|
+        within cells[reference_index + 1 + index] do
+          assert_selector "select[id$='-#{accessor}']"
+        end
+      end
+    end
+  end
 
   def visit_mark_scores
     visit staff_mark_score_path(

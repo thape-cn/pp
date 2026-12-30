@@ -272,13 +272,14 @@ module Staff
     end
 
     def reorder_manager_a_performance_headers(headers)
-      scoring_order = %w[p_workload_manager p_workquality_manager p_customer]
+      scoring_order = %w[p_workload_manager p_workquality_manager p_workefficiency_manager p_customer]
       scoring_headers, other_headers = headers.partition { |header| scoring_order.include?(header[:accessor]) }
-      profit_index = other_headers.index { |header| header[:accessor] == "p_managedproject_profit" }
-      return headers unless profit_index
+      reference_index = other_headers.index { |header| header[:accessor] == "p_managedproject_profit" }
+      reference_index ||= other_headers.rindex { |header| JobRoleEvaluationPerformance.hidden_rank_en_name?(header[:accessor]) }
+      return headers unless reference_index
 
       scoring_headers.sort_by! { |header| scoring_order.index(header[:accessor]) }
-      other_headers.insert(profit_index + 1, *scoring_headers)
+      other_headers.insert(reference_index + 1, *scoring_headers)
     end
 
     def reorder_supervisor_capability_headers(headers_of_capability, group_level)
